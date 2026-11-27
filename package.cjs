@@ -1,0 +1,10 @@
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const root=__dirname,dist=path.join(root,'dist');
+const js=fs.readFileSync(path.join(dist,'app.js'),'utf8');
+const data=js.split('const flow =')[0];
+const report=vm.runInNewContext(data+`;(()=>{let paths=0,questions=0;for(const [category,tree] of Object.entries(TREES)){questions+=Object.keys(tree).length;function walk(id,seen=[]){if(RESULTS[id]){paths++;return;}if(!tree[id])throw Error(category+': missing '+id);if(seen.includes(id))throw Error('cycle '+id);for(const answer of ['yes','no'])walk(tree[id][answer][0],[...seen,id]);}walk('q1');}for(const [name,id]of ITEMS)if(!RESULTS[id])throw Error(name);for(const [id,r]of Object.entries(RESULTS))if(!SOURCES[r.source]||!r.steps.length)throw Error(id);return {categories:Object.keys(TREES).length,questions,terminalPaths:paths,quickItems:ITEMS.length,results:Object.keys(RESULTS).length};})()`);
+let html=fs.readFileSync(path.join(dist,'index.html'),'utf8');
+for(const file of ['style.css','upgrade.css'])html=html.replace(`<link rel="stylesheet" href="${file}">`,`<style>\n${fs.readFileSync(path.join(dist,file),'utf8')}\n</style>`);
+for(const file of ['app.js','upgrade.js'])html=html.replace(`<script src="${file}" defer></script>`,'');
+html=html.replace('</body>',`<script>\n${js}\n</script><script>\n${fs.readFileSync(path.join(dist,'upgrade.js'),'utf8')}\n</script></body>`);
+const file=path.join(root,'버리기전-분리배출도우미.html');fs.writeFileSync(file,html);console.log(JSON.stringify({checks:report,standalone:file,bytes:Buffer.byteLength(html)}));
